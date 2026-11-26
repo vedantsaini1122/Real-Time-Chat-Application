@@ -10,7 +10,7 @@ function connect() {
     }
 
     stompClient = new StompJs.Client({
-        brokerURL: "ws://localhost:8080/chat",
+      brokerURL: `${window.location.protocol === "https:" ? "wss:" : "ws:"}
 
         onConnect: function () {
             document.getElementById("connectionStatus").innerText = "Connected";
