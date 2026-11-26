@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Chat Tester</title>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+
+<h2>WebSocket Chat Tester</h2>
+
+<input id="sender" placeholder="Your name" value="Vedant">
+<input id="message" placeholder="Enter message">
+
+<button onclick="connect()">Connect</button>
+<button onclick="sendMessage()">Send Message</button>
+
+<h3>Messages</h3>
+<div id="messages"></div>
+
+<script>
+    let client;
+
+    function connect() {
+
+        client = new StompJs.Client({
+            brokerURL: 'ws://localhost:8080/chat',
+
+            onConnect: function () {
+                document.getElementById("messages").innerHTML +=
+                    "<p>Connected successfully!</p>";
+
+                client.subscribe('/topic/general', function (response) {
+                    const msg = JSON.parse(response.body);
+
+                    document.getElementById("messages").innerHTML +=
+                        `<p><b>${msg.sender}:</b> ${msg.content}</p>`;
+                });
+            },
+
+            onStompError: function (frame) {
+                console.error(frame);
+                alert("STOMP error: " + frame.headers.message);
+            },
+
+            onWebSocketError: function (error) {
+                console.error("WebSocket error:", error);
+            }
+        });
+
+        client.activate();
+    }
+
+    function sendMessage() {
+
+        if (!client || !client.connected) {
+            alert("Connect first!");
+            return;
+        }
+
+        const message = {
+            sender: document.getElementById("sender").value,
+            content: document.getElementById("message").value,
+            roomId: "general",
+            timestamp: new Date().toISOString()
+        };
+
+        client.publish({
+            destination: '/app/chat.sendMessage',
+            body: JSON.stringify(message)
+        });
+
+        document.getElementById("message").value = "";
+    }
+</script>
+
+</body>
+</html>
